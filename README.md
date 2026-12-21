@@ -2,6 +2,8 @@
 
 # Individual Project - Henry Dogs
 
+> **¿Quieres volver a ver la app o subirla hoy?** Lee la guía paso a paso en [`DESPLIEGUE.md`](./DESPLIEGUE.md) (Vercel, Netlify, backend Express y PostgreSQL en Neon).
+
 <img height="200" src="./dog.png" />
 
 ## Objetivos del Proyecto
