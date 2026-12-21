@@ -17,12 +17,23 @@
 //     =====`-.____`.___ \_____/___.-`___.-'=====
 //                       `=---='
 //     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-const server = require('./src/app.js');
-const { conn } = require('./src/db.js');
+const server = require("./src/app.js");
+const { syncDatabase } = require("./src/db.js");
 
-// Syncing all the models at once.
-conn.sync({ force: true }).then(() => {
-  server.listen(3001, () => {
-    console.log('Servidor escuchando en puerto 3001'); // eslint-disable-line no-console
-  });
-});
+const PORT = process.env.PORT || 3001;
+const HOST = process.env.HOST || "0.0.0.0";
+
+if (require.main === module) {
+  syncDatabase()
+    .then(() => {
+      server.listen(PORT, HOST, () => {
+        console.log(`Servidor escuchando en ${HOST}:${PORT}`); // eslint-disable-line no-console
+      });
+    })
+    .catch((error) => {
+      console.error("No se pudo conectar con la base de datos:", error);
+      process.exit(1);
+    });
+}
+
+module.exports = server;

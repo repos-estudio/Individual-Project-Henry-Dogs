@@ -32,16 +32,20 @@ module.exports = {
 
   apiFormat: async function (apiDog) {
     const formattedApi = apiDog.map((dog) => {
+      const weightMetric = (dog.weight && dog.weight.metric) || "";
+      const heightMetric = (dog.height && dog.height.metric) || "";
+      const lifeSpan = dog.life_span || "";
+
       return {
         id: dog.id,
-        image: dog.image.url,
+        image: dog.image && dog.image.url ? dog.image.url : "",
         name: dog.name,
-        minWeight: dog.weight.metric.slice(0, 2).trim(),
-        maxWeight: dog.weight.metric.slice(-2).trim(),
-        minHeight: dog.height.metric.slice(0, 2).trim(),
-        maxHeight: dog.height.metric.slice(4).trim(),
-        minLifeSpan: dog.life_span.slice(0, 2).trim(),
-        maxLifeSpan: dog.life_span.slice(4, -6).trim(),
+        minWeight: weightMetric.slice(0, 2).trim(),
+        maxWeight: weightMetric.slice(-2).trim(),
+        minHeight: heightMetric.slice(0, 2).trim(),
+        maxHeight: heightMetric.slice(4).trim(),
+        minLifeSpan: lifeSpan.slice(0, 2).trim(),
+        maxLifeSpan: lifeSpan.slice(4, -6).trim(),
         temperament: dog.temperament,
       };
     });

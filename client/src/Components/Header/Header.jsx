@@ -24,11 +24,11 @@ function Header() {
         </div>
 
         <div className={homeMenu  ? "menu_hiden active" : "menu_hiden"}>
-          <a href="https://github.com/jalejotorresm/My-PI-Project" target="_balck" className="about_responsive">Mira el codigo fuente aqui</a>
+          <a href="https://github.com/repos-estudio/Individual-Project-Henry-Dogs" target="_blank" rel="noreferrer" className="about_responsive">Mira el codigo fuente aqui</a>
         </div>
 
         <div className="nav">
-          <a href="https://github.com/jalejotorresm/My-PI-Project" target="_balck" className="about">Mira el codigo fuente aqui</a>
+          <a href="https://github.com/repos-estudio/Individual-Project-Henry-Dogs" target="_blank" rel="noreferrer" className="about">Mira el codigo fuente aqui</a>
           <SearchBar />
         </div>
       </div>

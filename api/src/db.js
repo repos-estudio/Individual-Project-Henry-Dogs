@@ -1,33 +1,47 @@
 require("dotenv").config();
 const { Sequelize } = require("sequelize");
-const fs = require("fs");
-const path = require("path");
-const { DB_USER, DB_PASSWORD, DB_HOST, DB_NAME, DB_PORT } = process.env;
 
-const sequelize = new Sequelize(
-  `postgres://${DB_USER}:${DB_PASSWORD}@${DB_HOST}:${DB_PORT}/${DB_NAME}`,
-  {
-    logging: false, // set to console.log to see the raw SQL queries
-    native: false, // lets Sequelize know we can use pg-native for ~30% more speed
-  }
-);
-const basename = path.basename(__filename);
+const {
+  DATABASE_URL,
+  DB_USER,
+  DB_PASSWORD,
+  DB_HOST = "localhost",
+  DB_NAME = "dogs",
+  DB_PORT = 5432,
+} = process.env;
 
-const modelDefiners = [];
+const isLocalHost = DB_HOST === "localhost" || DB_HOST === "127.0.0.1";
+const useSSL =
+  process.env.DB_SSL !== undefined && process.env.DB_SSL !== ""
+    ? process.env.DB_SSL === "true"
+    : Boolean(DATABASE_URL) || !isLocalHost;
 
-// Leemos todos los archivos de la carpeta Models, los requerimos y agregamos al arreglo modelDefiners
-fs.readdirSync(path.join(__dirname, "/models"))
-  .filter(
-    (file) =>
-      file.indexOf(".") !== 0 && file !== basename && file.slice(-3) === ".js"
-  )
-  .forEach((file) => {
-    modelDefiners.push(require(path.join(__dirname, "/models", file)));
-  });
+const sequelizeOptions = {
+  dialect: "postgres",
+  logging: false, // set to console.log to see the raw SQL queries
+  native: false, // lets Sequelize know we can use pg-native for ~30% more speed
+  dialectOptions: useSSL
+    ? { ssl: { require: true, rejectUnauthorized: false } }
+    : {},
+  pool: { max: 5, min: 0, acquire: 30000, idle: 10000 },
+};
 
-// Injectamos la conexion (sequelize) a todos los modelos
+const sequelize = DATABASE_URL
+  ? new Sequelize(DATABASE_URL, sequelizeOptions)
+  : new Sequelize(DB_NAME, DB_USER, DB_PASSWORD, {
+      ...sequelizeOptions,
+      host: DB_HOST,
+      port: Number(DB_PORT) || 5432,
+    });
+
+// Imports explícitos para que empaquetadores como Vercel incluyan todos los modelos.
+const modelDefiners = [
+  require("./models/Dog"),
+  require("./models/Temperament"),
+];
+
+// Inyectamos la conexión (sequelize) a todos los modelos
 modelDefiners.forEach((model) => model(sequelize));
-// Capitalizamos los nombres de los modelos ie: product => Product
 let entries = Object.entries(sequelize.models);
 let capsEntries = entries.map((entry) => [
   entry[0][0].toUpperCase() + entry[0].slice(1),
@@ -35,12 +49,8 @@ let capsEntries = entries.map((entry) => [
 ]);
 sequelize.models = Object.fromEntries(capsEntries);
 
-// En sequelize.models están todos los modelos importados como propiedades
-// Para relacionarlos hacemos un destructuring
 const { Dog, Temperament } = sequelize.models;
 
-// Aca vendrian las relaciones
-// Product.hasMany(Reviews);
 Dog.belongsToMany(Temperament, {
   through: "dog_temperament",
   timestamps: false,
@@ -50,7 +60,20 @@ Temperament.belongsToMany(Dog, {
   timestamps: false,
 });
 
+// force: false evita borrar los datos cada vez que el servidor arranca o despierta.
+let syncPromise;
+const syncDatabase = () => {
+  if (!syncPromise) {
+    syncPromise = sequelize.sync({ force: false }).catch((error) => {
+      syncPromise = null;
+      throw error;
+    });
+  }
+  return syncPromise;
+};
+
 module.exports = {
-  ...sequelize.models, // para poder importar los modelos así: const { Product, User } = require('./db.js');
-  conn: sequelize, // para importart la conexión { conn } = require('./db.js');
+  ...sequelize.models, // para poder importar los modelos: const { Dog, Temperament } = require('./db.js');
+  conn: sequelize,
+  syncDatabase,
 };
